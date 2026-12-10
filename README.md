@@ -1,7 +1,7 @@
 # ANI local chat
 
 A small AI model that runs on your own computer and keeps working with the internet unplugged.
-One command installs it, one command opens a chat, one command removes it.
+ one double-click installs it and opens a chat, one double-click removes it.
 
 It uses [Podman](https://podman.io) to run the official [llama.cpp](https://github.com/ggml-org/llama.cpp)
 container with Google's **Gemma 3n E2B** model (or **Gemma 3 1B** on small boards). The chat container has no
@@ -10,18 +10,20 @@ network access at all.
 ## Four steps
 
 1. **Download**: on this page click the green **Code** button, then **Download ZIP**. Unzip it.
-2. **Install**: in the unzipped folder, double-click the installer for your system:
-   - **Linux / Raspberry Pi OS**: `Install (Linux).sh`, then choose **Run in Terminal**.
+2. **Install and run**: in the unzipped folder, double-click **ANI Chat** for your system. The first time it installs
+   everything, then opens the chat; after that it just opens the chat.
+   - **Linux / Raspberry Pi OS**: `ANI Chat (Linux).sh`, then choose **Run in Terminal**.
      It asks for your password only if Podman has to be installed.
-   - **macOS**: `Install (Mac).command`. The first time, macOS may refuse an app from the internet:
-     right-click the file, choose **Open**, then **Open** again. Needs [Homebrew](https://brew.sh).
-   - **Windows 11** (Pro, Enterprise or Education): `Install (Windows).cmd`, then **Yes** when Windows asks for
+   - **macOS**: `ANI Chat (Mac).command`. The first time, macOS may refuse a file from the internet:
+     right-click it, choose **Open**, then **Open** again. Needs [Homebrew](https://brew.sh).
+   - **Windows 11** (Pro, Enterprise or Education): `ANI Chat (Windows).cmd`, then **Yes** when Windows asks for
      administrator permission. If Hyper-V was off, it turns it on and asks you to restart; double-click again afterwards.
      Uses Podman's Hyper-V virtual machine, not WSL.
 
    The first install downloads about 4 GB and can take a while. It ends with a short offline self-test.
-3. **Run**: double-click **ANI Chat** on the desktop (or type `ani-chat` in a terminal). Type a message and press
-   Enter. Ctrl+C quits.
+   To install without opening the chat, use `Install (Linux).sh`, `Install (Mac).command` or `Install (Windows).cmd`.
+3. **Chat**: type a message and press Enter; Ctrl+C quits. Next time, double-click **ANI Chat** again, or the
+   **ANI Chat** icon the installer put on your desktop (it only opens the chat), or type `ani-chat` in a terminal.
 4. **Delete**: double-click `Uninstall (Linux).sh`, `Uninstall (Mac).command` or `Uninstall (Windows).cmd`.
    It removes the chat, the model and the container image. Podman itself stays.
 

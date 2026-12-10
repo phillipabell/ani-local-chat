@@ -27,9 +27,11 @@ $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
   [Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
   # Double-clicked without elevation: relaunch this script as Administrator (one UAC prompt) and keep its window open.
-  $a = "-NoProfile -ExecutionPolicy Bypass -NoExit -File `"$PSCommandPath`""; if ($Small) { $a += " -Small" }
-  Start-Process powershell -Verb RunAs -ArgumentList $a; exit 0
+  $a = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""; if ($Small) { $a += " -Small" }
+  $p = Start-Process powershell -Verb RunAs -ArgumentList $a -Wait -PassThru; exit $p.ExitCode
 }
+# Keep the window open on any error so it can be read.
+trap { Write-Host "`nInstall failed: $_" -ForegroundColor Red; Read-Host "Press Enter to close"; exit 1 }
 
 # 1. Hyper-V (Podman's machine runs as a Hyper-V VM; WSL is not used) ---------------------------------------------
 $hv = Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All
