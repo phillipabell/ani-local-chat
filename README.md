@@ -1,7 +1,7 @@
 # ANI local chat
 
 A small AI model that runs on your own computer and keeps working with the internet unplugged.
- one double-click installs it and opens a chat, one double-click removes it.
+One double-click installs it and opens a chat; one double-click removes it.
 
 It uses [Podman](https://podman.io) to run the official [llama.cpp](https://github.com/ggml-org/llama.cpp)
 container with Google's **Gemma 3n E2B** model (or **Gemma 3 1B** on small boards). The chat container has no
