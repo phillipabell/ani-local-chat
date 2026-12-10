@@ -12,7 +12,59 @@ IMAGE="ghcr.io/ggml-org/llama.cpp:light-b12921"   # official llama.cpp CLI image
 HELPER="docker.io/library/alpine:3.20"            # only used to download + checksum the model into the volume
 VOLUME="ani-thalamus-models"
 
-if [ "${1:-}" = "--small" ]; then
+
+say() { printf '\n== %s\n' "$*"; }
+SMALL=0; [ "${1:-}" = "--small" ] && SMALL=1
+
+# 0. Friendly checks before changing anything ----------------------------------------------------------------------
+# The ANI_TEST_* variables exist only so the automated tests can pretend to be another system.
+OS=${ANI_TEST_UNAME_S:-$(uname -s)}
+ARCH=${ANI_TEST_UNAME_M:-$(uname -m)}
+stop() { printf '\n%s\n\nNothing was changed on this computer.\n' "$*"; exit 3; }
+case "$OS" in
+  Linux|Darwin) ;;
+  MINGW*|MSYS*|CYGWIN*|Windows*)
+    stop "Hey, this looks like Windows. This installer is for Linux and Mac.
+On Windows, double-click \"ANI Chat (Windows).cmd\" from the same download instead." ;;
+  *) stop "Hey, this looks like $OS. ANI local chat runs on Linux, macOS and Windows 11 only." ;;
+esac
+case "$ARCH" in
+  x86_64|amd64|aarch64|arm64) ;;
+  armv6*|armv7*|armhf|i386|i686)
+    stop "Hey, this device has a 32-bit processor ($ARCH), for example a Raspberry Pi 2 or 3 running a 32-bit system.
+It is too small for ANI local chat. The minimum is a 64-bit system with 4 GB of memory,
+such as a Raspberry Pi 4 (4 GB) with the small model, or a Raspberry Pi 5." ;;
+  *) stop "Hey, this processor type ($ARCH) is not supported. ANI local chat needs a 64-bit Intel/AMD or ARM processor." ;;
+esac
+if [ -n "${ANI_TEST_MEM_KB:-}" ]; then MEM_KB=$ANI_TEST_MEM_KB
+elif [ "$OS" = "Darwin" ]; then MEM_KB=$(( $(sysctl -n hw.memsize) / 1024 ))
+else MEM_KB=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+fi
+DISK_KB=${ANI_TEST_DISK_KB:-$(df -Pk "$HOME" | awk 'NR==2 {print $4}')}
+MEM_GB=$(( (MEM_KB + 524288) / 1048576 ))
+if [ "$MEM_KB" -lt 3400000 ]; then
+  stop "Hey, this computer has about $MEM_GB GB of memory. ANI local chat needs at least 4 GB
+(with the small model: sh install.sh --small). A Raspberry Pi 4 with 4 GB is the smallest that works."
+fi
+warn() { printf '\n\033[33m%s\033[0m\n' "$*"; }
+if [ "$SMALL" = 0 ] && [ "$MEM_KB" -lt 5600000 ]; then
+  warn "Note: this computer has about $MEM_GB GB of memory, less than the 6 GB the standard model needs.
+Installing the small model instead (Gemma 3 1B). It works, but its answers are simpler."
+  SMALL=1
+fi
+BOARD=${ANI_TEST_BOARD:-$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || true)}
+case "$BOARD" in
+  *"Raspberry Pi 4"*|*"Raspberry Pi 3"*)
+    warn "Note: this is a $BOARD. It works, but answers come slowly (a few words per second).
+A Raspberry Pi 5 is recommended." ;;
+esac
+NEED_KB=$([ "$SMALL" = 1 ] && echo 2500000 || echo 5500000)
+if [ "$DISK_KB" -lt "$NEED_KB" ]; then
+  stop "Hey, there is only about $(( DISK_KB / 1048576 )) GB of free disk space. ANI local chat needs about $(( NEED_KB / 1000000 )) GB.
+Free some space and run the installer again."
+fi
+
+if [ "$SMALL" = 1 ]; then
   REPO="unsloth/gemma-3-1b-it-GGUF"; REV="f0b45be0aac41bd6a100a4b5734cad5f67255bfb"
   FILE="gemma-3-1b-it-Q4_K_M.gguf"; SHA="8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd"
   NAME="Gemma 3 1B (small)"
@@ -22,9 +74,7 @@ else
   NAME="Gemma 3n E2B"
 fi
 URL="https://huggingface.co/$REPO/resolve/$REV/$FILE"
-
-say() { printf '\n== %s\n' "$*"; }
-OS=$(uname -s)
+[ "${ANI_PREFLIGHT_ONLY:-}" = 1 ] && { echo "Checks passed: $OS $ARCH, $MEM_GB GB memory, $NAME."; exit 0; }
 
 # 1. Podman ------------------------------------------------------------------------------------------------------
 if ! command -v podman >/dev/null 2>&1; then

@@ -23,6 +23,25 @@ if ($Small) {
 $Url = "https://huggingface.co/$Repo/resolve/$Rev/$File"
 function Say($m) { Write-Host "`n== $m" -ForegroundColor Cyan }
 
+# 0. Friendly checks before changing anything ---------------------------------------------------------------------
+# The ANI_TEST_* variables exist only so the automated tests can pretend to be another system.
+function Stop-Friendly($m) { Write-Host "`n$m`n`nNothing was changed on this computer." -ForegroundColor Yellow; exit 3 }
+if ($env:ANI_TEST_OS) { $os = $env:ANI_TEST_OS }
+elseif ($PSVersionTable.PSEdition -eq "Core" -and -not $IsWindows) { $os = if ($IsMacOS) { "Darwin" } else { "Linux" } }
+else { $os = "Windows" }
+if ($os -eq "Darwin") { Stop-Friendly "Hey, this looks like a Mac. This installer is for Windows.`nOn a Mac, double-click `"ANI Chat (Mac).command`" from the same download instead." }
+if ($os -ne "Windows") { Stop-Friendly "Hey, this looks like Linux. This installer is for Windows.`nOn Linux, double-click `"ANI Chat (Linux).sh`" from the same download instead." }
+$arch = if ($env:ANI_TEST_ARCH) { $env:ANI_TEST_ARCH } else { $env:PROCESSOR_ARCHITECTURE }
+if ($arch -ne "AMD64") { Stop-Friendly "Hey, this PC has a $arch processor. On Windows, ANI local chat needs a 64-bit Intel or AMD processor." }
+$edition = if ($env:ANI_TEST_EDITION) { $env:ANI_TEST_EDITION } else { (Get-CimInstance Win32_OperatingSystem).Caption }
+if ($edition -match "Home") { Stop-Friendly "Hey, this is $edition. ANI local chat needs Hyper-V, which Windows Home does not include.`nIt works on Windows 11 Pro, Enterprise or Education." }
+$memGB = if ($env:ANI_TEST_MEM_GB) { [double]$env:ANI_TEST_MEM_GB } else { [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1) }
+if ($memGB -lt 7.5) { Stop-Friendly "Hey, this PC has about $memGB GB of memory. On Windows, ANI local chat runs inside a 6 GB virtual machine,`nso it needs at least 8 GB." }
+$needGB = if ($Small) { 6 } else { 12 }
+$freeGB = if ($env:ANI_TEST_DISK_GB) { [double]$env:ANI_TEST_DISK_GB } else { [math]::Round((Get-PSDrive ($env:SystemDrive.TrimEnd(":"))).Free / 1GB, 1) }
+if ($freeGB -lt $needGB) { Stop-Friendly "Hey, there is only about $freeGB GB free on the system drive. ANI local chat needs about $needGB GB.`nFree some space and run the installer again." }
+if ($env:ANI_PREFLIGHT_ONLY -eq "1") { Write-Host "Checks passed: Windows $arch, $memGB GB memory."; exit 0 }
+
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
   [Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
